@@ -5,6 +5,9 @@ import { applyConditionContext, getConditionById } from '../../data/selectors';
 import { AnatomySvgPlaceholder } from '../common/AnatomySvgPlaceholder';
 import { VideoPlayer } from '../common/VideoPlayer';
 import { Lightbox } from '../common/Lightbox';
+import { BedsideTriageBanner } from './BedsideTriageBanner';
+import { adaptV1ToV2 } from '../../data/adapters/v1ToV2Adapter';
+import type { ExerciseV2 } from '../../types/exercise.v2';
 import { useRoutineStore } from '../../store/useRoutineStore';
 import { findSimilarExercises } from '../../utils/similarity';
 import { 
@@ -39,6 +42,12 @@ export const ExerciseDetailView: React.FC = () => {
     if (!conditionId) return rawExercise;
     return applyConditionContext(rawExercise, conditionId);
   }, [rawExercise, conditionId]);
+
+  // Adapt to ExerciseV2 domain model for CDSS Bedside Triage & Oxford CEBM metrics
+  const exerciseV2 = useMemo<ExerciseV2 | null>(() => {
+    if (!exercise) return null;
+    return adaptV1ToV2(exercise);
+  }, [exercise]);
 
   const { 
     bookmarks, 
@@ -241,6 +250,12 @@ export const ExerciseDetailView: React.FC = () => {
               <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F2EB] dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                 {exercise.biomechanics.kineticChain}
               </span>
+              {exerciseV2 && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-800 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                  <span>Oxford CEBM {exerciseV2.evidence.cebmLevel}</span>
+                </span>
+              )}
               {exercise.movementType.map(t => (
                 <span key={t} className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F2EB] text-amber-900 dark:bg-stone-800/80 dark:text-amber-300 border border-stone-200 dark:border-stone-700/80">
                   {t}
@@ -475,6 +490,11 @@ export const ExerciseDetailView: React.FC = () => {
               <span className="w-1.5 h-5 bg-amber-700 rounded-full"></span>
               <span>6. 禁忌症與臨床安全考量 (Safety & Precautions)</span>
             </h2>
+
+            {/* Bedside 3-Second CDSS Triage Fast-Path */}
+            {exerciseV2 && (
+              <BedsideTriageBanner exercise={exerciseV2} />
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Contraindications */}
@@ -806,6 +826,45 @@ export const ExerciseDetailView: React.FC = () => {
                 <span className="text-stone-400 font-medium shrink-0">動作難度</span>
                 <span className="font-bold text-stone-800 dark:text-stone-200 text-right">{exercise.difficulty}</span>
               </div>
+              {exerciseV2 && (
+                <>
+                  <div className="p-3 flex items-start justify-between gap-2">
+                    <span className="text-stone-400 font-medium shrink-0">實證醫學等級</span>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-950 dark:text-amber-200 font-bold font-mono text-[11px] border border-amber-300 dark:border-amber-800">
+                        Oxford {exerciseV2.evidence.cebmLevel}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#F2EDE4] dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold font-mono text-[11px] border border-stone-300 dark:border-stone-700">
+                        CPG {exerciseV2.evidence.cpgGrade || 'A'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3 flex items-start justify-between gap-2">
+                    <span className="text-stone-400 font-medium shrink-0">組織癒合時鐘</span>
+                    <span className="font-semibold text-stone-800 dark:text-stone-200 text-right">
+                      {exerciseV2.tissueTolerance.healingPhase === 'inflammatory'
+                        ? '急性發炎期 (0–14天)'
+                        : exerciseV2.tissueTolerance.healingPhase === 'fibroblastic_proliferation'
+                          ? '增生修復期 (2–6週)'
+                          : '重塑成熟期 (6週+)'}
+                    </span>
+                  </div>
+                  <div className="p-3 flex items-start justify-between gap-2">
+                    <span className="text-stone-400 font-medium shrink-0">建議負荷節奏</span>
+                    <span className="font-mono text-amber-800 dark:text-amber-400 text-right font-bold">
+                      {exerciseV2.tempo.notation}
+                    </span>
+                  </div>
+                  {exerciseV2.rtsClearance && (
+                    <div className="p-3 flex items-start justify-between gap-2">
+                      <span className="text-stone-400 font-medium shrink-0">運動員返場門檻</span>
+                      <span className="font-mono text-emerald-800 dark:text-emerald-400 text-right font-bold">
+                        LSI ≥ {exerciseV2.rtsClearance.metrics.limbSymmetryIndexMinPercent}%
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* Standard FITT Dosage Box */}

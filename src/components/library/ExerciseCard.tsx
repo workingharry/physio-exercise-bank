@@ -52,7 +52,8 @@ export const ExerciseCard: React.FC<Props> = ({ exercise, onQuickView }) => {
   return (
     <div 
       onClick={handleCardClick}
-      className={`group relative bg-white dark:bg-[#201D1A] hover:bg-[#FAF8F5] dark:hover:bg-[#26221E] border rounded-2xl p-4 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between cursor-pointer ${
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 380px' }}
+      className={`exercise-card-containment group relative bg-white dark:bg-[#201D1A] hover:bg-[#FAF8F5] dark:hover:bg-[#26221E] border rounded-2xl p-4 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between cursor-pointer ${
         isComparing 
           ? 'border-amber-700 ring-2 ring-amber-700/30' 
           : 'border-stone-200 dark:border-stone-800 hover:border-amber-700/60 dark:hover:border-amber-600/60'

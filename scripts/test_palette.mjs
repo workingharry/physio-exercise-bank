@@ -10,7 +10,9 @@ const TARGET_FILES = [
   'src/components/library/CompactTableView.tsx',
   'src/components/library/DataQualityModal.tsx',
   'src/components/builder/RoutineBuilderView.tsx',
-  'src/components/custom/CustomStudioView.tsx'
+  'src/components/custom/CustomStudioView.tsx',
+  'src/components/detail/BedsideTriageBanner.tsx',
+  'src/components/detail/ExerciseDetailView.tsx'
 ];
 
 let totalViolations = 0;

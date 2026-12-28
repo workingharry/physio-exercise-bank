@@ -155,7 +155,8 @@ export const NavigationDrawer: React.FC<Props> = ({ onOpenCompare }) => {
     return result;
   }, [pinnedConditionIds, recentConditionIds, filterQuery]);
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (href: string, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
     navigate(href);
     setMobileDrawerOpen(false);
   };
@@ -175,7 +176,7 @@ export const NavigationDrawer: React.FC<Props> = ({ onOpenCompare }) => {
       <div className="h-16 px-4 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 shrink-0">
         <a 
           href="#/" 
-          onClick={() => setMobileDrawerOpen(false)}
+          onClick={(e) => handleNavClick('/', e)}
           className="flex items-center gap-2.5 overflow-hidden group"
           title="PhysioBank 首頁"
         >
@@ -232,7 +233,7 @@ export const NavigationDrawer: React.FC<Props> = ({ onOpenCompare }) => {
               <a
                 data-testid="nav-home"
                 href="#/"
-                onClick={() => handleNavClick('/')}
+                onClick={(e) => handleNavClick('/', e)}
                 aria-current={location === '/' ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl transition ${
                   location === '/'

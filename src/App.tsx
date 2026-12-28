@@ -12,6 +12,7 @@ import { RoutineBuilderView } from './components/builder/RoutineBuilderView';
 import { CustomStudioView } from './components/custom/CustomStudioView';
 import { ConditionDetailView } from './components/conditions/ConditionDetailView';
 import { ExerciseCompareModal } from './components/library/ExerciseCompareModal';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useNavStore, applyThemeToDOM } from './store/useNavStore';
 import { useRoutineStore } from './store/useRoutineStore';
 import { allExercises } from './data/exercises';
@@ -36,7 +37,12 @@ const useSafeHashLocation = () => {
 
   const navigate = (to: string) => {
     const clean = to.replace(/^#?\/?/, '');
-    window.location.hash = '/' + clean;
+    const targetHash = '/' + clean;
+    if (window.location.hash !== '#' + targetHash) {
+      window.location.hash = targetHash;
+    } else {
+      setLoc(currentHashLocation());
+    }
   };
 
   return [loc, navigate] as [string, (to: string, ...args: any[]) => any];
@@ -60,42 +66,43 @@ export function App() {
   }, [comparisonIds, customExercises]);
 
   return (
-    <Router hook={useSafeHashLocation}>
-      <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#1C1917] text-stone-900 dark:text-stone-100 flex flex-col lg:flex-row font-sans selection:bg-amber-600 selection:text-white transition-colors duration-150">
-        
-        {/* Navigation Drawer (Mobile modal + Desktop persistent rail) */}
-        <NavigationDrawer onOpenCompare={() => setIsCompareModalOpen(true)} />
+    <ErrorBoundary>
+      <Router hook={useSafeHashLocation}>
+        <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#1C1917] text-stone-900 dark:text-stone-100 flex flex-col lg:flex-row font-sans selection:bg-amber-600 selection:text-white transition-colors duration-150">
+          
+          {/* Navigation Drawer (Mobile modal + Desktop persistent rail) */}
+          <NavigationDrawer onOpenCompare={() => setIsCompareModalOpen(true)} />
 
-        {/* Content Wrapper */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Top Header Navbar */}
-          <Navbar />
+          {/* Content Wrapper */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Top Header Navbar */}
+            <Navbar />
 
-          {/* Main Multi-View Content */}
-          <main className="flex-1 pb-16 lg:pb-0">
-            <Switch>
-              <Route path="/" component={LibraryView} />
-              <Route path="/conditions" component={LibraryView} />
-              <Route path="/library" component={LibraryView} />
-              <Route path="/browse" component={LibraryView} />
-              <Route path="/condition/:id" component={ConditionDetailView} />
-              <Route path="/exercise/:id" component={ExerciseDetailView} />
-              <Route path="/anatomy" component={AnatomyIndexView} />
-              <Route path="/protocols" component={ProtocolView} />
-              <Route path="/notebook" component={BookmarksView} />
-              <Route path="/bookmarks" component={BookmarksView} />
-              <Route path="/builder" component={RoutineBuilderView} />
-              <Route path="/custom" component={CustomStudioView} />
-              <Route>
-                <div className="max-w-4xl mx-auto py-24 text-center">
-                  <h2 className="text-2xl font-serif font-bold">404 - 找不到此頁面</h2>
-                  <a href="/" className="mt-4 inline-block px-4 py-2 bg-amber-800 hover:bg-amber-900 rounded-xl text-amber-50 text-xs font-semibold">
-                    返回首頁
-                  </a>
-                </div>
-              </Route>
-            </Switch>
-          </main>
+            {/* Main Multi-View Content */}
+            <main className="flex-1 pb-16 lg:pb-0">
+              <Switch>
+                <Route path="/" component={LibraryView} />
+                <Route path="/conditions" component={LibraryView} />
+                <Route path="/library" component={LibraryView} />
+                <Route path="/browse" component={LibraryView} />
+                <Route path="/condition/:id" component={ConditionDetailView} />
+                <Route path="/exercise/:id" component={ExerciseDetailView} />
+                <Route path="/anatomy" component={AnatomyIndexView} />
+                <Route path="/protocols" component={ProtocolView} />
+                <Route path="/notebook" component={BookmarksView} />
+                <Route path="/bookmarks" component={BookmarksView} />
+                <Route path="/builder" component={RoutineBuilderView} />
+                <Route path="/custom" component={CustomStudioView} />
+                <Route>
+                  <div className="max-w-4xl mx-auto py-24 text-center">
+                    <h2 className="text-2xl font-serif font-bold">404 - 找不到此頁面</h2>
+                    <a href="#/" className="mt-4 inline-block px-4 py-2 bg-amber-800 hover:bg-amber-900 rounded-xl text-amber-50 text-xs font-semibold">
+                      返回首頁
+                    </a>
+                  </div>
+                </Route>
+              </Switch>
+            </main>
 
           {/* Footer */}
           <footer className="no-print mt-auto border-t border-stone-200 dark:border-stone-800/80 bg-white/80 dark:bg-[#201D1A]/80 py-6 px-4 text-xs text-stone-500 dark:text-stone-400">
@@ -129,6 +136,7 @@ export function App() {
 
       </div>
     </Router>
+    </ErrorBoundary>
   );
 }
 

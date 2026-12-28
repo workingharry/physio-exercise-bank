@@ -1,5 +1,6 @@
-import { Condition, Exercise, AppliesToCondition, ConditionContextOverride } from '../types/exercise';
-import { allConditions, allExercises, conditionMap, exerciseMap } from './exercises';
+import type { Condition, Exercise, AppliesToCondition, ConditionContextOverride } from '../types/exercise.ts';
+import { allConditions, allExercises, conditionMap, exerciseMap } from './exercises.ts';
+import { rankExercisesByMedicalQuery } from '../utils/medicalSearchEngine.ts';
 
 export interface ConditionExerciseItem {
   exercise: Exercise;
@@ -202,19 +203,11 @@ export const suggestedExercisesForCondition = (conditionId: string): Exercise[] 
   );
 };
 
-// 7. General search over all exercises
-export const searchExercises = (query: string): Exercise[] => {
-  const q = normalizeQuery(query);
-  if (!q) return allExercises;
-
-  return allExercises.filter(ex => {
-    const matchName = normalizeQuery(ex.name).includes(q);
-    const matchChinese = normalizeQuery(ex.chineseName).includes(q);
-    const matchMuscles = ex.biomechanics.primaryMuscles.some(m => normalizeQuery(m).includes(q));
-    const matchPathologies = ex.targetPathologies.some(p => normalizeQuery(p).includes(q));
-    const matchEquipment = ex.equipment.some(eq => normalizeQuery(eq).includes(q));
-    return matchName || matchChinese || matchMuscles || matchPathologies || matchEquipment;
-  });
+// 7. General search over all exercises with medical synonym expansion and weighted ranking
+export const searchExercises = (query: string, pool: Exercise[] = allExercises): Exercise[] => {
+  if (!query || !query.trim()) return pool;
+  const scored = rankExercisesByMedicalQuery(pool, query);
+  return scored.map(s => s.exercise);
 };
 
 export interface ExerciseFilterCriteria {
@@ -233,9 +226,10 @@ const REGION_MAP: Record<string, string> = {
   hip: 'Hip & Pelvis'
 };
 
-// 8. Filter exercises strictly according to criteria
+// 8. Filter exercises strictly according to criteria with medical search ranking
 export const filterExercises = (criteria: ExerciseFilterCriteria, pool: Exercise[] = allExercises): Exercise[] => {
-  return pool.filter(ex => {
+  // Step 1: Filter candidate exercises by categorical constraints
+  const categoricalFiltered = pool.filter(ex => {
     // 1. Region filter
     if (criteria.region && criteria.region !== 'all') {
       const targetSub = REGION_MAP[criteria.region];
@@ -244,49 +238,44 @@ export const filterExercises = (criteria: ExerciseFilterCriteria, pool: Exercise
       }
     }
 
-    // 2. Search keyword
-    if (criteria.search && criteria.search.trim()) {
-      const q = normalizeQuery(criteria.search);
-      const matchName = normalizeQuery(ex.name).includes(q);
-      const matchChinese = normalizeQuery(ex.chineseName).includes(q);
-      const matchMuscles = ex.biomechanics.primaryMuscles.some(m => normalizeQuery(m).includes(q));
-      const matchPathologies = ex.targetPathologies.some(p => normalizeQuery(p).includes(q));
-      const matchEquipment = ex.equipment.some(eq => normalizeQuery(eq).includes(q));
-      if (!matchName && !matchChinese && !matchMuscles && !matchPathologies && !matchEquipment) {
-        return false;
-      }
-    }
-
-    // 3. Movement types (OR within types)
+    // 2. Movement types (OR within types)
     if (criteria.movementTypes && criteria.movementTypes.length > 0) {
       const hasMovement = criteria.movementTypes.some(t => ex.movementType.includes(t as any));
       if (!hasMovement) return false;
     }
 
-    // 4. Rehab phases (OR within phases)
+    // 3. Rehab phases (OR within phases)
     if (criteria.rehabPhases && criteria.rehabPhases.length > 0) {
       const hasPhase = criteria.rehabPhases.some(p => ex.rehabPhase.includes(p as any));
       if (!hasPhase) return false;
     }
 
-    // 5. Equipment (OR within equipment)
+    // 4. Equipment (OR within equipment)
     if (criteria.equipment && criteria.equipment.length > 0) {
       const hasEquip = criteria.equipment.some(eq => ex.equipment.some(e => e.includes(eq.split(' ')[0])));
       if (!hasEquip) return false;
     }
 
-    // 6. Difficulty
+    // 5. Difficulty
     if (criteria.difficulty && criteria.difficulty !== 'ALL') {
       if (ex.difficulty !== criteria.difficulty) return false;
     }
 
-    // 7. Kinetic Chain
+    // 6. Kinetic Chain
     if (criteria.kineticChain && criteria.kineticChain !== 'ALL') {
       if (ex.biomechanics.kineticChain !== criteria.kineticChain) return false;
     }
 
     return true;
   });
+
+  // Step 2: Apply medical synonym expansion and weighted ranking if search query is provided
+  if (criteria.search && criteria.search.trim()) {
+    const scored = rankExercisesByMedicalQuery(categoricalFiltered, criteria.search);
+    return scored.map(s => s.exercise);
+  }
+
+  return categoricalFiltered;
 };
 
 // 9. Count exercises per region under current OTHER criteria

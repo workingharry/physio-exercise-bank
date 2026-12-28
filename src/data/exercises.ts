@@ -1,6 +1,6 @@
-import { Exercise, Condition } from '../types/exercise';
-import rawExercises from './exercises.v2.json';
-import rawConditions from './conditions.json';
+import type { Exercise, Condition } from '../types/exercise.ts';
+import rawExercises from './exercises.v2.json' with { type: 'json' };
+import rawConditions from './conditions.json' with { type: 'json' };
 
 export const allConditions: Condition[] = rawConditions as unknown as Condition[];
 export const conditionMap = new Map<string, Condition>(allConditions.map(c => [c.id, c]));

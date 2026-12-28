@@ -24,6 +24,12 @@
   background: #0d9488;
 }
 
+/* Zero-Dependency CSS Virtualization Containment (Stage 4 Energy & Performance) */
+.exercise-card-containment {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
+}
+
 /* A4 Print Stylesheet for Patient Home Exercise Programs (HEP) */
 @media print {
   @page {

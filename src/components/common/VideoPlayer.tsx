@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Play, RotateCcw, ExternalLink, Gauge, Repeat, Search, AlertCircle, Video, Image as ImageIcon } from 'lucide-react';
 
 interface Props {
@@ -21,6 +21,34 @@ export const VideoPlayer: React.FC<Props> = ({ videoUrl, videoType = 'youtube', 
   const [useDirectMode, setUseDirectMode] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Teardown cleanup on unmount: stop audio/video pipelines and release memory
+  useEffect(() => {
+    return () => {
+      if (iframeRef.current) {
+        try {
+          if (iframeRef.current.contentWindow) {
+            iframeRef.current.contentWindow.postMessage(
+              JSON.stringify({ event: 'command', func: 'stopVideo', args: [] }),
+              '*'
+            );
+          }
+          iframeRef.current.src = 'about:blank';
+        } catch {
+          // Ignore cross-origin frame teardown errors
+        }
+      }
+      if (videoRef.current) {
+        try {
+          videoRef.current.pause();
+          videoRef.current.removeAttribute('src');
+          videoRef.current.load();
+        } catch {
+          // Ignore video element teardown errors
+        }
+      }
+    };
+  }, []);
 
   if (!videoUrl) {
     return (

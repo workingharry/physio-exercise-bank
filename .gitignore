@@ -16,3 +16,9 @@ dist-ssr/
 
 # Raw source files (already parsed to src/data/lowerLimbExercises.json)
 lower_limb_source/
+
+# Local agent artifacts & archives
+.agents/
+.gemini-task/
+SESSION_HANDOFF.md
+*.zip

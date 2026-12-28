@@ -164,3 +164,6 @@ export interface RoutineItem {
   customHold?: string;
   therapistNotes?: string;
 }
+
+// Re-export Domain Model v2.0 Contracts
+export * from './exercise.v2';
